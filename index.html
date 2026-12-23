@@ -15,7 +15,7 @@
    同一個瀏覽器開多個分頁，每個分頁就是一位玩家。
    ============================================================ */
 const FIREBASE_CONFIG = {
- apiKey: "AIzaSyDGsfO-GLouP1tTg-yFn8TMRL6iYUZUbDA",
+  apiKey: "AIzaSyDGsfO-GLouP1tTg-yFn8TMRL6iYUZUbDA",
   authDomain: "for-games-93ca5.firebaseapp.com",
   projectId: "for-games-93ca5",
   storageBucket: "for-games-93ca5.firebasestorage.app",
@@ -97,7 +97,7 @@ h2{font-size:16px;font-weight:700;color:var(--muted);margin:var(--s4) 0 var(--s2
 .scroll i::before{top:-4px} .scroll i::after{bottom:-4px} .scroll .l{left:-7px} .scroll .r{right:-7px}
 
 /* 羊皮紙：九宮格伸縮，角花不會變形；裡面的文字改用墨色 */
-.panel{--text:var(--ink);--muted:var(--ink-2);--line:var(--ink-line);--line-strong:var(--ink-2);--good:var(--ink-good);--evil:var(--ink-evil);--surface:rgba(255,248,226,.5);--surface-2:rgba(255,248,226,.85);--bg:var(--paper);
+.panel{background:linear-gradient(var(--paper),var(--paper)) center/calc(100% - 40px) calc(100% - 40px) no-repeat;--text:var(--ink);--muted:var(--ink-2);--line:var(--ink-line);--line-strong:var(--ink-2);--good:var(--ink-good);--evil:var(--ink-evil);--surface:rgba(255,248,226,.5);--surface-2:rgba(255,248,226,.85);--bg:var(--paper);
   color:var(--text);flex:1 0 auto;display:flex;flex-direction:column;padding:var(--s5) 26px;
   border:0 solid transparent;border-image:url(images/panel.webp) 186 fill/62px stretch}
 
@@ -111,6 +111,7 @@ main>.plaque{max-width:none;margin:auto 0 var(--s4)} main>.plaque b{font-size:cl
   box-shadow:inset 0 0 0 2px var(--edge),inset 0 0 0 3px var(--line),0 2px 4px rgba(0,0,0,.4);font-weight:700;letter-spacing:.04em;transition:transform var(--fast) var(--ease),filter var(--fast)}
 .btn:active:not(:disabled){transform:translateY(1px);filter:brightness(.92)}
 .btn.main{border-color:var(--edge);color:var(--on-gold);background:linear-gradient(var(--gold-hi),var(--gold) 45%,#bd8f42);box-shadow:inset 0 0 0 2px var(--gold-lo),inset 0 0 0 3px var(--gold-hi),0 2px 5px rgba(0,0,0,.5);font-size:18px;font-weight:900}
+.busy #dock .btn.main{filter:brightness(.7)}
 .btn:disabled{color:var(--muted);background:var(--surface);border-color:var(--line);box-shadow:none;font-size:16px;font-weight:600}
 .panel .btn:not(.main){background:var(--surface);box-shadow:none}
 .btn.text,.panel .btn.text{background:none;border-color:transparent;box-shadow:none;color:var(--muted);min-height:44px}
@@ -337,7 +338,7 @@ dialog>div{padding:var(--s4)} dialog .btn{box-shadow:none}
 <div id="toast" role="status"></div>
 
 <!-- 動畫都在 fx.js；載入失敗時遊戲照常運作，只是沒有動畫 -->
-<script defer src="fx.js"></script>
+<script defer src="fx.js?v=1.6"></script>
 <script type="module">
 /* ============================================================
    ② 遊戲規則（純計算，不碰畫面和網路）
@@ -533,8 +534,10 @@ async function openFirebase(){
     list:async p => Object.fromEntries((await F.getDocs(F.collection(fs, p))).docs.map(d => [d.id, d.data()])),
     set:(p, d) => F.setDoc(ref(p), d),
     // 離線時的「查無資料」不可信，要等伺服器確認
-    watch:(p, cb, bad) => F.onSnapshot(ref(p), live, s => { if (s.exists()) cb(s.data()); else if (!s.metadata.fromCache) cb(null) }, bad),
+    watch:(p, cb, bad) => F.onSnapshot(ref(p), live, s => { if (s.exists()) cb(s.data(), s.metadata.hasPendingWrites, s.metadata.fromCache); else if (!s.metadata.fromCache) cb(null) }, bad),
     watchList:(p, cb, bad) => F.onSnapshot(F.collection(fs, p), live, s => { if (!s.metadata.fromCache) cb(Object.fromEntries(s.docs.map(d => [d.id, d.data()]))) }, bad),
+    batch:fn => { const b = F.writeBatch(fs); fn({set:(p, d) => { b.set(ref(p), d) }, update:(p, d) => { b.update(ref(p), d) }, del:p => { b.delete(ref(p)) }}); return b.commit() },
+    wake:() => F.disableNetwork(fs).then(() => F.enableNetwork(fs)),
     tx:fn => F.runTransaction(fs, t => fn({
       get:async p => { const s = await t.get(ref(p)); return s.exists() ? s.data() : null },
       set:(p, d) => { t.set(ref(p), d) }, update:(p, d) => { t.update(ref(p), d) }, del:p => { t.delete(ref(p)) }
@@ -556,6 +559,7 @@ function openLocal(){
   };
   return {uid, get:async p => load()[p] || null, list:async p => under(load(), p), set:(p, v) => edit(d => { d[p] = v }),
     watch:sub((d, p) => d[p] || null), watchList:sub(under),
+    batch:fn => edit(d => fn({set:(p, v) => { d[p] = v }, update:(p, v) => { d[p] = {...d[p], ...v} }, del:p => { delete d[p] }})), wake:async () => {},
     tx:fn => edit(d => fn({get:async p => d[p] || null, set:(p, v) => { d[p] = v }, update:(p, v) => { d[p] = {...d[p], ...v} }, del:p => { delete d[p] }}))};
 }
 
@@ -563,7 +567,7 @@ function openLocal(){
    ④ 狀態與連線
    ============================================================ */
 let db;
-const blank = () => ({room:null, players:{}, priv:null, myMove:null, moves:null, secret:null});
+const blank = () => ({room:null, next:null, players:{}, priv:null, myMove:null, moves:null, secret:null});
 let S = blank();                                                      // 從資料庫來的資料
 let ui = {screen:'loading', code:'', creating:false, sel:[], pick:null, seen:false, flip:false, step:-1};  // 只存在這支手機的畫面狀態
 let unsubs = [], hostSubs = false;
@@ -599,6 +603,12 @@ function leaveScreen(msg){
   ui = {...ui, screen:'home', code:'', creating:false, step:-1, title:'', reveal:false}; fx('skip'); fx('motes', null); render();
   if (msg) toast(msg);
 }
+/* 和伺服器失聯超過 1.5 秒才顯示提示，短暫中斷不打擾 */
+let staleT;
+function linkState(stale){
+  clearTimeout(staleT); if (!stale){ if (ui.stale){ ui.stale = false; render() } return }
+  staleT = setTimeout(() => { ui.stale = true; render() }, 1500);
+}
 function enterRoom(code){
   ui.code = code; ui.screen = 'joining'; tab.set('avalon.room', code);
   const bad = e => leaveScreen(friendly(e));
@@ -620,7 +630,8 @@ function enterRoom(code){
     render(); engine();
   };
   unsubs.push(
-    db.watch(path(), d => { S.room = plain(d); gotRoom = true; check() }, bad),
+    // next：含房主剛寫、還沒送達的內容，給裁判計算用；room：給畫面用，開局後要等伺服器確認，房主和大家才會同時換畫面
+    db.watch(path(), (d, pending, stale) => { S.next = plain(d); linkState(stale); if (pending && S.next?.phase !== 'lobby') return; S.room = S.next; gotRoom = true; check() }, bad),
     db.watchList(path('players'), d => { S.players = d; gotPlayers = true; check() }, bad),
     db.watch(path('private', db.uid), d => { S.priv = d; render() }, bad),
     db.watch(path('moves', db.uid), d => { S.myMove = d; render() }, bad));
@@ -647,45 +658,38 @@ async function createRoom(){
 }
 const send = value => db.set(path('moves', db.uid), {step:S.room.step, value});
 
-/* 房主寫入：先確認階段沒變才寫，避免重複執行 */
-function hostTx(build){
-  const step = S.room.step;
-  return db.tx(async t => {
-    const r = await t.get(path());
-    if (!r || r.step !== step) return;
-    const out = build(r); if (!out) return;
-    t.update(path(), out.room);
-    if (out.priv) t.update(path('private', out.priv[0]), out.priv[1]);
+/* 房主寫入。房間只有房主能改，所以直接以手上最新的內容計算、一趟寫完，不必先讀回來確認 */
+function hostWrite(build){
+  const r = S.next, out = r && r.step >= S.room.step && build(r);
+  if (!out) return Promise.resolve();
+  S.next = {...r, ...out.room}; if (S.next.phase === 'lobby') S.room = S.next;
+  return db.batch(b => {
+    b.update(path(), out.room);
+    if (out.priv) b.update(path('private', out.priv[0]), out.priv[1]);
     if (out.deal){
-      t.set(path('secret/deal'), {game:out.room.game, roles:out.deal.roles});
-      for (const u in out.deal.priv) t.set(path('private', u), out.deal.priv[u]);
+      b.set(path('secret/deal'), {game:out.room.game, roles:out.deal.roles});
+      for (const u in out.deal.priv) b.set(path('private', u), out.deal.priv[u]);
     }
   });
 }
-/* 房主手機當裁判：資料一有變化就檢查能不能往下走 */
-let working = false, again = false, retryT;
-async function engine(){
-  if (!isHost() || ui.screen !== 'room') return;
-  if (working){ again = true; return }
-  working = true;
-  try {
-    const r = S.room;
-    if (r.phase === 'lobby'){
-      const seats = old => {                                          // 離開的移除，新來的排最後
-        const order = old.filter(u => S.players[u]);
-        return [...order, ...Object.keys(S.players).filter(u => !order.includes(u)).sort((a, b) => S.players[a].joinedAt - S.players[b].joinedAt)];
-      };
-      if (seats(r.order).join() !== r.order.join()) await hostTx(now => ({room:{order:seats(now.order)}}));
-    } else if (r.phase === 'night'){                                  // 同步「現在輪到誰睜眼」給大家的手機
-      const cue = night.on && night.lines[night.i][2] || null;
-      if ((r.cue || null) !== cue) await hostTx(() => ({room:{cue}}));
-    } else if (S.moves && S.secret?.game === r.game){
-      const {moves, secret} = S;
-      if (resolve(r, moves, secret.roles)) await hostTx(now => resolve(now, moves, secret.roles));
+/* 畫面上按的按鈕：若階段已經往前走，就不再執行，避免連按兩次跳兩步 */
+const hostTx = build => hostWrite(r => r.step === S.room.step && build(r));
+/* 房主手機當裁判：資料一有變化就算下一步，不等前一筆寫完 */
+let retryT = 0;                                                       // 寫入失敗後的冷卻；期間不再嘗試，避免一直消耗額度
+function engine(){
+  if (retryT || !isHost() || ui.screen !== 'room') return;
+  hostWrite(r => {
+    if (r.phase === 'lobby'){                                         // 離開的移除，新來的排最後
+      const order = r.order.filter(u => S.players[u]);
+      order.push(...Object.keys(S.players).filter(u => !order.includes(u)).sort((a, b) => S.players[a].joinedAt - S.players[b].joinedAt));
+      return order.join() !== r.order.join() && {room:{order}};
     }
-  } catch (e){ toast(friendly(e)); clearTimeout(retryT); retryT = setTimeout(engine, 2000) }
-  working = false;
-  if (again){ again = false; engine() }
+    if (r.phase === 'night'){                                         // 同步「現在輪到誰睜眼」給大家的手機
+      const cue = night.on && night.lines[night.i][2] || null;
+      return (r.cue || null) !== cue && {room:{cue}};
+    }
+    return S.moves && S.secret?.game === r.game && resolve(r, S.moves, S.secret.roles);
+  }).catch(e => { toast(friendly(e)); retryT ||= setTimeout(() => { retryT = 0; engine() }, 2000) });
 }
 
 /* ============================================================
@@ -911,7 +915,7 @@ function render(){
   const drawer = !!inRoom && !!S.priv && !['lobby','end'].includes(r.phase) && (r.phase !== 'deal' || mine), hadDrawer = !$('drawer').hidden;
   $('drawer').hidden = $('pull').hidden = !drawer; document.body.classList.toggle('has-drawer', drawer);
   if (drawer) put('pullFace', roleCard(!['deal','night'].includes(r.phase)));
-  const note = LOCAL ? '試玩模式：在同一個瀏覽器開新分頁，就能扮演其他玩家' : navigator.onLine ? '' : '目前離線，恢復連線後會自動同步';
+  const note = LOCAL ? '試玩模式：在同一個瀏覽器開新分頁，就能扮演其他玩家' : !navigator.onLine ? '目前離線，恢復連線後會自動同步' : ui.stale && inRoom ? '連線不穩，正在重新連線' : '';
   $('note').hidden = !note; $('note').textContent = note;
 
   if (inRoom){
@@ -994,7 +998,7 @@ document.addEventListener('pointerdown', e => {
   const up = ev => {
     k.removeEventListener('pointermove', move); k.removeEventListener('pointerup', up); k.removeEventListener('pointercancel', up);
     ui.drag = false; $('main')._h = null;
-    if (hit && ev.type === 'pointerup'){ ui.sel = [hit.el.dataset.seat]; run(ACT.one) }
+    if (hit && ev.type === 'pointerup'){ ui.sel = [hit.el.dataset.seat]; run('one', ACT.one) }
     render();
   };
   k.addEventListener('pointermove', move); k.addEventListener('pointerup', up); k.addEventListener('pointercancel', up);
@@ -1010,7 +1014,7 @@ function aimEnd(ok){
   if (!aim) return;
   const {b, t, fx:gauge} = aim, go = ok && Date.now() - t >= 1000 && S.room?.phase === 'stab'; aim = null;
   ui.drag = false; b.classList.remove('aimed'); gauge?.(go);
-  if (go) run(() => send(b.dataset.stab));
+  if (go) run('stab', () => send(b.dataset.stab));
   render();
 }
 document.addEventListener('pointerdown', e => { if (!e.button) aimStart(e.target.closest('[data-stab]'), e.clientX, e.clientY) });
@@ -1044,7 +1048,7 @@ document.addEventListener('keydown', e => {
 });
 function moveSeat(u, by){
   const shift = old => { const o = [...old], i = o.indexOf(u); if (i < 0) return old; o.splice(i, 1); o.splice(Math.max(0, i + by), 0, u); return o };
-  if (by){ S.room.order = shift(S.room.order); hostTx(now => ({room:{order:shift(now.order)}})).catch(e => toast(friendly(e))) }
+  if (by){ hostTx(now => ({room:{order:shift(now.order)}})).catch(e => toast(friendly(e))) }
   render();
 }
 
@@ -1057,9 +1061,9 @@ const ACT = {
   create(){ ui.creating = true; ui.screen = 'name'; render() },
   async leave(){ const c = path(); leaveScreen(); await db.tx(async t => { t.del(`${c}/moves/${db.uid}`); t.del(`${c}/players/${db.uid}`) }) },
   kick:u => db.tx(async t => { ['players','moves','private'].forEach(k => t.del(path(k, u))) }),
-  count:n => hostTx(() => ({room:{cfg:{...preset(+n), lady:S.room.cfg.lady && n >= 7}}})),
+  count:n => hostTx(r => ({room:{cfg:{...preset(+n), lady:r.cfg.lady && n >= 7}}})),
   opt(k){
-    const c = {...S.room.cfg, [k]:!S.room.cfg[k]};
+    const c = {...S.next.cfg, [k]:!S.next.cfg[k]};
     if (c[k] && EVILS[c.n] === 2 && EVIL_OPTS.includes(k)) EVIL_OPTS.forEach(x => c[x] = x === k);   // 只有一個空位時，直接換成新選的
     const bad = cfgError(c); if (bad) return toast(bad);
     return hostTx(() => ({room:{cfg:c}}));
@@ -1097,25 +1101,28 @@ const ACT = {
   abort(){ $('dlg').close(); nightStop(); return hostTx(r => ({room:go(r, 'lobby')})) },
   closeRoom(){ const code = ui.code; leaveScreen('房間已關閉。'); return dropRoom(code) }
 };
-let busy = false;
-async function run(fn){
-  if (busy) return; busy = true;
-  try { await fn() } catch (e){ toast(friendly(e)) } finally { busy = false }
+/* 同一個按鈕送出前不能連按；不同按鈕互不影響 */
+const busy = new Set();
+async function run(key, fn){
+  if (busy.has(key)) return;
+  busy.add(key); document.body.classList.add('busy');
+  try { await fn() } catch (e){ toast(friendly(e)) } finally { busy.delete(key); document.body.classList.toggle('busy', busy.size > 0) }
 }
-const INSTANT = ['seat','pick','card','pause','resume','replay','skip','log','close','menu','voice'];   // 不需等網路的動作
+const INSTANT = ['count','opt','seat','pick','card','pause','resume','replay','skip','log','close','menu','voice'];   // 不需等網路的動作
 document.addEventListener('click', e => {
   if (ui.reveal && !e.target.closest('[data-peek]')) return fx('skip');   // 翻牌中點一下＝跳過
   if (e.target === $('dlg')) return $('dlg').close();
   const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
   const f = () => ACT[b.dataset.act](b.dataset.arg, b);
-  INSTANT.includes(b.dataset.act) ? f() : run(f);
+  INSTANT.includes(b.dataset.act) ? Promise.resolve(f()).catch(e => toast(friendly(e))) : run(b.dataset.act, f);
 });
 document.addEventListener('submit', e => {
   e.preventDefault();
   const f = e.target, bad = m => { const x = $('err'); if (x) x.textContent = m };
-  if (busy) return; bad('');
-  run(async () => {
+  if (busy.has('form')) return; bad('');
+  run('form', async () => {
     try {
+      await ready;
       if (f.dataset.form === 'join'){
         const code = f.code.value.trim();
         if (!/^\d{4}$/.test(code)) return bad('房號是 4 位數字。');
@@ -1132,16 +1139,18 @@ document.addEventListener('submit', e => {
     } catch (err){ bad(friendly(err)) }
   });
 });
-document.addEventListener('visibilitychange', () => { if (document.hidden){ release(); fx('skip') } else { keepAwake(); engine() } });
+/* 手機休眠時程式會整個暫停、連線也常斷掉：醒來就立刻重連。只是切換分頁（程式還在跑）則不用 */
+let beat = Date.now(); setInterval(() => { if (Date.now() - beat < 6000) beat = Date.now() }, 2000);
+const wake = () => { if (Date.now() - beat >= 6000) db?.wake().catch(console.error); beat = Date.now() };
+document.addEventListener('visibilitychange', () => { if (document.hidden){ release(); fx('skip') } else { wake(); keepAwake(); engine() } });
 addEventListener('online', render); addEventListener('offline', render);
 
-/* 啟動：若之前在房間裡，自動回座 */
+/* 啟動：首頁立刻顯示，連線在背景進行；若之前在房間裡，連上後自動回座 */
+const last = tab.get('avalon.room');
+if (!last) ui.screen = 'home';
 render();
-try {
-  db = LOCAL ? openLocal() : await openFirebase();
-  const last = tab.get('avalon.room');
-  if (last) enterRoom(last); else { ui.screen = 'home'; render() }
-} catch (e){ ui.fatal = friendly(e); render() }
+const ready = (async () => { db = LOCAL ? openLocal() : await openFirebase() })();
+ready.then(() => last && enterRoom(last)).catch(e => { ui.screen = 'loading'; ui.fatal = friendly(e); render() });
 </script>
 </body>
 </html>

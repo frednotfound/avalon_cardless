@@ -25,11 +25,11 @@ window.FX = (() => {
   function banner(el){
     const paper = el.querySelector('.paper'), text = [...paper.children];
     if (!on()) return void paper.animate([{opacity:0}, {opacity:1}], 150);
-    const half = el.offsetWidth / 2, t = {duration:560, easing:SETTLE};
+    const half = el.offsetWidth / 2, t = {duration:400, easing:SETTLE};
     play(paper, [{clipPath:'inset(0 50%)'}, {clipPath:'inset(0 0)'}], t);
     play(el.querySelector('.l'), [{transform:`translateX(${half}px)`}, {transform:'none'}], t);
     play(el.querySelector('.r'), [{transform:`translateX(${-half}px)`}, {transform:'none'}], t);
-    text.forEach((e, i) => play(e, [{opacity:0, filter:'blur(4px)'}, {opacity:.55, filter:'blur(1.5px)', offset:.45}, {opacity:1, filter:'blur(0)'}], {duration:480, delay:220 + i * 90, easing:INK}));
+    text.forEach((e, i) => play(e, [{opacity:0, filter:'blur(4px)'}, {opacity:.55, filter:'blur(1.5px)', offset:.45}, {opacity:1, filter:'blur(0)'}], {duration:300, delay:90 + i * 50, easing:INK}));
   }
 
   /* 準備完成：卡片縮小飛進底部卡槽 */
