@@ -1,0 +1,76 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    match /rooms/{code} {
+
+      function signedIn() { return request.auth != null; }
+      function isMe(uid) { return signedIn() && request.auth.uid == uid; }
+      function room() { return get(/databases/$(db)/documents/rooms/$(code)).data; }
+      function isHost() { return signedIn() && room().host == request.auth.uid; }
+
+      // 房間：知道房號就能看，只有房主能改；不能列出所有房間
+      allow get: if signedIn();
+      allow create: if isMe(request.resource.data.host)
+                    && code.matches('^[0-9]{4}$')
+                    && request.resource.data.phase == 'lobby';
+      allow update: if isMe(resource.data.host)
+                    && request.resource.data.host == resource.data.host;
+      allow delete: if isMe(resource.data.host);
+
+      // 玩家名單：等待區才能加入、改名、離開
+      match /players/{uid} {
+        allow read: if signedIn();
+        allow create, update: if isMe(uid)
+                              && room().phase == 'lobby'
+                              && request.resource.data.keys().hasOnly(['name', 'joinedAt'])
+                              && request.resource.data.name is string
+                              && request.resource.data.name.size() > 0
+                              && request.resource.data.name.size() <= 20
+                              && request.resource.data.joinedAt is int;
+        allow delete: if isHost() || (isMe(uid) && room().phase == 'lobby');
+      }
+
+      // 身分卡：只有本人能讀，只有房主能發
+      match /private/{uid} {
+        allow get: if isMe(uid);
+        allow write: if isHost();
+      }
+
+      // 完整發牌結果：只有房主的裁判程式能讀寫
+      match /secret/{doc} {
+        allow read, write: if isHost();
+      }
+
+      // 玩家操作（準備、選隊、投票、任務牌、查驗、刺殺）
+      match /moves/{uid} {
+        function allowed() {
+          let r = room();
+          let v = request.resource.data.value;
+          return request.resource.data.keys().hasOnly(['step', 'value'])
+            && request.resource.data.step == r.step
+            && uid in r.order
+            && (
+              (r.phase == 'deal' && v == true)
+              || (r.phase == 'team' && r.leader == uid && v is list
+                  && v.size() == r['size'] && v.toSet().size() == r['size'] && r.order.hasAll(v))
+              || (r.phase == 'vote' && v is bool)
+              || (r.phase == 'quest' && uid in r.team
+                  && (v == true || (v == false && isEvil())))
+              || (r.phase == 'lady' && r.lady.holder == uid && v in r.order && v != uid && !(v in r.lady.used))
+              || (r.phase == 'ladySeen' && r.lady.holder == uid && v == true)
+              || (r.phase == 'stab' && r.assassin == uid && v in r.order && v != uid)
+            );
+        }
+        // 只有壞人能出「失敗」，好人就算改程式也送不出去
+        function isEvil() {
+          return get(/databases/$(db)/documents/rooms/$(code)/private/$(uid)).data.side == 'evil';
+        }
+        allow read: if isMe(uid) || isHost();
+        allow create: if isMe(uid) && allowed();
+        // 每個階段只能送出一次，送出後不能改
+        allow update: if isMe(uid) && allowed() && resource.data.step < request.resource.data.step;
+        allow delete: if isMe(uid) || isHost();
+      }
+    }
+  }
+}
