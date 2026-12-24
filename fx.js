@@ -166,6 +166,41 @@ window.FX = (() => {
     [...el.children].forEach((e, i) => play(e, [{opacity:0, filter:'blur(5px)'}, {opacity:1, filter:'blur(0)'}], {duration:620, delay:420 + i * 160, easing:INK}));
   }
 
+  /* 玩法說明：古卷由中間往上下展開；內容捲到眼前時才各自登場 */
+  let watch = null;
+  const ink = (e, delay = 0) => play(e, [{opacity:0, filter:'blur(5px)'}, {opacity:.55, filter:'blur(1.5px)', offset:.45}, {opacity:1, filter:'blur(0)'}], {duration:460, delay, easing:INK});
+  const press = (e, delay = 0) => play(e, [{transform:'translateY(-14px) scale(2)', opacity:0, easing:DROP}, {transform:'scale(.92)', opacity:1, offset:.6, easing:SETTLE}, {transform:'none', opacity:1}], {duration:280, delay});
+  const ENTER = {
+    ink, stamp:press, mirror:e => { play(e, [{clipPath:'circle(0% at 50% 50%)'}, {clipPath:'circle(60% at 50% 50%)'}], {duration:720, easing:SETTLE}); ripple(e, 4) },
+    flip(e, delay){ play(e.querySelector('.flip'), [{transform:'rotateY(180deg)', easing:GLIDE}, {transform:'translateY(-8px) rotateY(90deg) scale(1.05)', offset:.5, easing:SETTLE}, {transform:'rotateY(0deg)'}], {duration:620, delay:delay + 160}) },
+    saga(e){ play(e, [{clipPath:'inset(0 49%)'}, {clipPath:'inset(0 0)'}], {duration:760, easing:SETTLE}); play(e.querySelector('.view'), [{transform:'scale(1.16)'}, {transform:'none'}], {duration:1500, easing:'ease-out'}); ink(e.querySelector('.say'), 380); e.querySelectorAll('.wax').forEach((w, i) => press(w, 720 + i * 150)) },
+    flow(e){                                                          // 墨線一段段畫下去，徽章跟著蓋上
+      let t = 80; e.querySelectorAll('[data-pop],[data-way],text.s').forEach(g => {
+        if (g.matches('[data-pop]')){ g.style.transformBox = 'fill-box'; g.style.transformOrigin = 'center'; play(g, [{transform:'scale(1.3)', opacity:0}, {transform:'scale(.97)', opacity:1, offset:.65}, {transform:'none', opacity:1}], {duration:300, delay:t, easing:SETTLE}); t += 130 }
+        else if (g.matches('[data-way]')){ play(g.firstElementChild, [{strokeDasharray:'1 1', strokeDashoffset:1}, {strokeDasharray:'1 1', strokeDashoffset:0}], {duration:190, delay:t, easing:'linear'}); play(g.lastElementChild, [{opacity:0}, {opacity:1}], {duration:80, delay:t + 170}); t += 110 }
+        else play(g, [{opacity:0}, {opacity:1}], {duration:240, delay:t}) });
+    }
+  };
+  function guide(tome){
+    watch?.disconnect(); if (!on()) return void tome.animate([{opacity:0}, {opacity:1}], 150);
+    const half = tome.offsetHeight / 2 - 12, t = {duration:720, easing:SETTLE};
+    play(tome.querySelector('.sheet'), [{clipPath:'inset(50% 0)'}, {clipPath:'inset(0 0)'}], t);
+    play(tome.querySelector('.a'), [{transform:`translateY(${half}px)`}, {transform:'none'}], t); play(tome.querySelector('.b'), [{transform:`translateY(${-half}px)`}, {transform:'none'}], t);
+    tome.querySelectorAll('.toc span').forEach((e, i) => play(e, [{clipPath:'polygon(0 0,100% 0,100% 0,50% 0,0 0)'}, {clipPath:'polygon(0 0,100% 0,100% 100%,50% 78%,0 100%)'}], {duration:300, delay:480 + i * 55, easing:SETTLE}));
+    const items = tome.querySelectorAll('[data-in]'); items.forEach(e => e.style.opacity = 0);   // 只在動畫可用時才先藏起來
+    watch = new IntersectionObserver(l => { let k = 0; l.forEach(({isIntersecting, target:e}) => { if (!isIntersecting) return; watch.unobserve(e); e.style.opacity = ''; if (on()) ENTER[e.dataset.in](e, k++ * 110) }) }, {root:tome.querySelector('.pages'), rootMargin:'0px 200px -8% 0px'});
+    later(360, () => tome.isConnected && items.forEach(e => watch.observe(e)), true);
+  }
+  async function furl(tome){                                          // 收卷
+    watch?.disconnect(); if (!on() || !tome) return;
+    const half = tome.offsetHeight / 2 - 12, t = {duration:300, easing:GLIDE, fill:'both'};
+    const all = [play(tome.querySelector('.sheet'), [{clipPath:'inset(0 0)'}, {clipPath:'inset(50% 0)'}], t), play(tome.querySelector('.a'), [{transform:'none'}, {transform:`translateY(${half}px)`}], t), play(tome.querySelector('.b'), [{transform:'none'}, {transform:`translateY(${-half}px)`}], t)];
+    await Promise.allSettled(all.map(a => a.finished)); later(60, () => all.forEach(a => a.cancel()), true);
+  }
+  /* 夜晚的光環一個個亮起；換人數時徽章翻面、火漆重蓋 */
+  const halo = l => on() && l.forEach((e, i) => play(e, [{filter:'brightness(.45)'}, {filter:'none'}], {duration:520, delay:i * 90, easing:'ease-out'}));
+  function muster(e){ if (!on()) return; e.querySelectorAll('.wax').forEach((w, i) => press(w, i * 35)); e.querySelectorAll('.track svg').forEach((m, i) => play(m, [{transform:'rotateY(180deg) scale(.8)'}, {transform:'none'}], {duration:420, delay:i * 60, easing:SETTLE})) }
+
   /* 終局微粒：最多 24 顆，慢慢上升。每秒畫 30 次，離開或切到背景就停 */
   let side = null, frame = 0;
   function motes(who){
@@ -191,5 +226,5 @@ window.FX = (() => {
     };
     frame = requestAnimationFrame(draw);
   }
-  return {on, skip, banner, stow, stamp, reveal, tally, ripple, mirror, dissolve, charge, fate, hero, motes};
+  return {on, skip, banner, stow, stamp, reveal, tally, ripple, mirror, dissolve, charge, fate, hero, motes, guide, furl, halo, muster};
 })();

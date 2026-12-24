@@ -73,7 +73,7 @@ svg{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2.4;stroke-l
 /* 版面 */
 #app{position:relative;height:100%;max-width:480px;margin:0 auto;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 #note{font-size:13px;color:var(--muted);text-align:center;padding:var(--s1) var(--s4);background:var(--edge)}
-header{display:grid;grid-template-columns:54px 1fr 54px;align-items:center;gap:var(--s2);padding:var(--s2)}
+header{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:var(--s2);padding:var(--s2)}
 header:empty{display:none}
 main{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 var(--s2) var(--s1);display:flex;flex-direction:column}
 #dock{padding:var(--s2) var(--s4) var(--s3);display:grid;gap:var(--s2)}
@@ -115,6 +115,7 @@ main>.plaque{max-width:none;margin:auto 0 var(--s4)} main>.plaque b{font-size:cl
 .btn:disabled{color:var(--muted);background:var(--surface);border-color:var(--line);box-shadow:none;font-size:16px;font-weight:600}
 .panel .btn:not(.main){background:var(--surface);box-shadow:none}
 .btn.text,.panel .btn.text{background:none;border-color:transparent;box-shadow:none;color:var(--muted);min-height:44px}
+.tools{display:flex;gap:var(--s1);min-width:44px} .tools .btn{width:44px}
 .btn.mini{min-height:44px;padding:0;font-size:14px;letter-spacing:0}
 .row{display:flex;gap:var(--s3)} .row>*{flex:1}
 .wait{text-align:center;color:var(--text);font-size:15px;line-height:1.5;padding:var(--s2) 0;text-shadow:0 1px 3px #000}
@@ -271,6 +272,51 @@ body.doom::before{background:#1c0406;opacity:.66} .doom main,.doom header{filter
 .mini-back{position:absolute;left:18px;top:8px;width:54px;height:81px;border:2px solid var(--gold);border-radius:var(--r1);transform:rotate(-5deg);box-shadow:0 1px 5px rgba(0,0,0,.6)}
 .seal{width:46px;height:46px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.45))}
 
+/* 玩法說明：一卷攤開的羊皮古卷 */
+#dlg.guide{width:min(100% - 12px,464px);height:calc(100dvh - 20px);max-height:none;margin:auto;border:0;background:none;overflow:hidden} #dlg.guide[open]{animation:none} #dlg.guide>div{height:100%;padding:0}
+.tome{position:relative;height:100%;padding:11px 9px}
+.sheet{height:100%;display:flex;flex-direction:column;background:linear-gradient(90deg,rgba(70,42,12,.5),transparent 7% 93%,rgba(70,42,12,.5)),url(images/panel.webp) 50% 50%/128% 112%}
+.rod{position:absolute;z-index:2;left:0;right:0;height:22px;border-radius:9px;background:linear-gradient(#6f4b22,#ecd6a4 38%,#c39a5e 62%,#5f3f1b);box-shadow:0 4px 9px rgba(0,0,0,.6)} .rod.a{top:0} .rod.b{bottom:0}
+.rod::before,.rod::after{content:"";position:absolute;top:-4px;bottom:-4px;width:15px;border-radius:5px;background:linear-gradient(var(--gold-lo),var(--gold-hi) 40%,var(--gold) 60%,var(--gold-lo));box-shadow:0 0 0 1px var(--edge)} .rod::before{left:0} .rod::after{right:0}
+.tome-head{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;padding:17px 8px 0} .tome-head .plaque{max-width:226px} .tome-head .plaque b{font-size:20px;letter-spacing:.12em;padding-left:.12em}
+.shut{width:48px;height:48px;padding:0;border:0;background:none} .shut svg{width:44px;height:44px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5));transition:transform var(--fast) var(--ease)} .shut:active svg{transform:scale(.9)}
+.toc{display:grid;grid-template-columns:repeat(6,1fr);gap:var(--s1);margin:6px 18px 0;border-top:3px solid var(--gold-lo)}
+.toc button{display:flex;height:50px;padding:0;border:0;background:none} .toc span{flex:1;height:36px;padding-top:4px;font-size:15px;line-height:24px;font-weight:900;color:var(--gold-hi);background:linear-gradient(var(--navy),var(--navy-lo));clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%);transition:height var(--mid) var(--ease)}
+.toc [aria-current=true] span{height:48px;background:linear-gradient(var(--crimson),#4c1213)}
+.pages{flex:1;min-height:0;overflow:hidden auto;overscroll-behavior:contain;padding:0 20px 40px;font-size:16px;line-height:1.7;-webkit-mask:linear-gradient(transparent,#000 14px calc(100% - 26px),transparent);mask:linear-gradient(transparent,#000 14px calc(100% - 26px),transparent)}
+.pages section{padding-top:var(--s5)} .pages p+p{margin-top:var(--s2)}
+.pages h2{margin:0 0 var(--s4);text-align:center;font-size:25px;line-height:1.35;font-weight:900;letter-spacing:.06em;color:var(--ink)} .pages h2 small{display:block;font-size:14px;letter-spacing:.2em;color:var(--ink-evil)}
+.pages h2::after{content:"";display:block;height:14px;margin-top:6px;background:center/216px 14px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 216 14' fill='none' stroke='%238d6426' stroke-width='1.5'%3E%3Cpath d='M0 7h74c8 0 8-5 3-5s-4 7 6 5h12M216 7h-74c-8 0-8 5-3 5s4-7-6-5h-12'/%3E%3Cpath d='M108 1l7 6-7 6-7-6z' fill='%238a2320'/%3E%3C/svg%3E")}
+.pages h3{margin:var(--s5) 0 var(--s2);font-size:19px;font-weight:900}
+.drop::first-letter{float:left;margin:5px 10px 0 0;padding:3px 7px 5px;font-size:38px;line-height:1;font-weight:900;color:var(--gold-hi);background:var(--navy);border:2px solid var(--gold-lo);box-shadow:inset 0 0 0 2px var(--navy-lo)}
+.pages ul{list-style:none;padding:0} .pages ul li{position:relative;padding:3px 0 3px 22px} .pages ul li::before{content:"";position:absolute;left:3px;top:13px;width:9px;height:9px;transform:rotate(45deg);background:var(--crimson);border:1px solid var(--gold-lo)}
+.saga{position:relative;margin-top:var(--s4);border:3px solid var(--gold);border-radius:var(--r1);box-shadow:0 0 0 1px var(--edge),0 5px 12px rgba(40,20,0,.45);overflow:hidden;color:#fbf2da;background:#0f1a28} .saga.e{background:#1f0a09}
+.saga .view{aspect-ratio:2;background:center/cover} .saga .say{margin-top:-46px;padding:46px var(--s4) var(--s3);background:linear-gradient(transparent,#0f1a28 44px);position:relative} .saga.e .say{background:linear-gradient(transparent,#1f0a09 44px)}
+.saga b{display:block;font-size:22px;line-height:1.4;font-weight:900;color:var(--gold-hi)} .saga ul li{padding-left:34px} .saga ul li::before{content:none} .saga ul .wax{position:absolute;left:0;top:4px;width:25px;height:25px}
+/* 流程：沿著墨線走的徽章 */
+.flow{display:block;width:100%;max-width:372px;height:auto;margin:0 auto;overflow:visible;stroke:none;fill:var(--ink);font:900 16px var(--font);text-anchor:middle}
+.flow .ink{fill:none;stroke:#6b4718;stroke-width:2.4} .flow .tip{fill:#6b4718} .flow .s{font-size:13.500px;font-weight:700;fill:var(--ink-2)} .flow .r{fill:var(--ink-evil)} .flow .frame{fill:rgba(141,100,38,.09);stroke:var(--gold-lo);stroke-width:1.5}
+.flow .band{fill:var(--navy);stroke:var(--gold-lo);stroke-width:1.5} .flow .band.c{fill:#6b1a18} .flow .on{fill:var(--gold-hi)} .flow .rim{fill:none;stroke:url(#gold);stroke-width:4} .flow .rim2{fill:none;stroke:var(--edge)}
+.flow [data-act]{cursor:pointer;transition:transform var(--fast) var(--ease);transform-box:fill-box;transform-origin:center} .flow [data-act]:active{transform:scale(.95)}
+.trail{list-style:none;padding:0} .trail>li:not(:last-child)::before{content:"";position:absolute;left:20px;top:44px;bottom:-4px;border-left:2px dashed var(--gold-lo)}
+.trail>li{position:relative;padding:var(--s2) 0 var(--s4) 56px;scroll-margin:var(--s4)} .trail>li>.no{position:absolute;left:0;top:4px;width:42px;height:42px} .trail .no text{font:900 19px var(--font);fill:#f6e8c4;text-anchor:middle;stroke:none} .trail>li>b{display:block;font-size:19px;line-height:1.5;font-weight:900}
+.trail>li.hit>b{animation:glow 1.4s ease-out} @keyframes glow{0%,60%{color:var(--ink-evil);text-shadow:0 0 12px var(--gold)}}
+.duo{display:flex;gap:var(--s4);margin-top:var(--s3);font-weight:900;text-align:center;line-height:1.4} .duo button{padding:0;border:0;background:none} .duo .wax{display:block;width:54px;height:54px;margin:0 auto 2px}
+.duo .card,.tarot{position:relative;display:block;aspect-ratio:2/3;perspective:900px} .duo .card{width:104px} .duo .flip,.tarot .flip{transition:transform .5s cubic-bezier(.45,.05,.35,1)} .duo .flip::before,.tarot .flip::before{display:none} .duo .back .flip{transform:rotateY(180deg)}
+.duo .qface b{position:absolute;left:0;right:0;bottom:0;padding:22px 0 5px;color:var(--gold-hi);background:linear-gradient(transparent,var(--navy-lo) 70%)}
+.deck{display:flex;gap:var(--s3);margin:0 -20px;padding:6px 20px 16px;overflow:auto hidden;scroll-snap-type:x mandatory;scroll-padding:20px;scrollbar-width:none} .deck::-webkit-scrollbar{display:none}
+.tarot{flex:none;width:212px;scroll-snap-align:start} .tarot .qback,.tarot .qface{border-width:3px;border-radius:var(--r2);border-color:var(--gold);box-shadow:0 0 0 1px var(--edge),0 5px 11px rgba(40,20,0,.5);overflow:hidden} .tarot .qface{background-position:top;color:#f1e7cf}
+.tarot .txt{position:absolute;left:0;right:0;bottom:0;padding:44px 12px 10px;font-size:14px;line-height:1.5;background:linear-gradient(transparent,rgba(11,18,27,.9) 44px,#0b121b)} .tarot b{font-size:21px;font-weight:900;color:var(--gold-hi)} .tarot small{margin-left:7px;font-size:13px;color:#d6c9a8}
+.sight,.muster{--text:#f1e7cf;--muted:#d6c9a8}
+.sight{margin-top:var(--s2);padding:var(--s4) var(--s2);border:3px solid var(--gold);border-radius:var(--r1);box-shadow:0 0 0 1px var(--edge);color:#f1e7cf;background:radial-gradient(90% 50% at 50% 112%,rgba(226,138,54,.45),transparent),linear-gradient(rgba(5,6,10,.7),rgba(5,6,10,.78)),url(images/bg-stone.webp) center/cover}
+.sight .ring{height:336px;max-width:330px} .sight .seat{transition:opacity .4s ease} .sight .seat.dim{opacity:.38} .sight .seat span{width:58px;height:58px} .sight .mid{width:42%;font-size:14px} .sight .mid b{font-size:22px;color:var(--gold-hi)}
+.seat[data-halo=gold] span::after{--halo:#e0b04f} .sight .seat[data-halo=blood] span::after{--halo:#d2452f}
+.muster{margin-top:var(--s4);padding:var(--s4) 6px;border:3px solid var(--gold);border-radius:var(--r1);box-shadow:0 0 0 1px var(--edge);color:#f1e7cf;background:linear-gradient(rgba(16,29,46,.86),rgba(16,29,46,.92)),url(images/card-back.webp) center/cover}
+.muster .sides{display:flex;justify-content:space-around;text-align:center;font-weight:900} .muster .sides div>div{display:flex;flex-wrap:wrap;justify-content:center;width:116px;min-height:62px;margin:0 auto;align-content:center} .muster .sides .wax{width:29px;height:29px}
+.muster .track{padding:var(--s3) var(--s2) 0} .muster .track div{width:58px;font-size:13px} .muster .track::before{left:38px;right:38px;top:32px} .muster .track svg{width:44px;height:44px;margin-bottom:2px} .muster .track em{display:block;margin:0 -10px;white-space:nowrap;font-style:normal;font-weight:900;color:var(--gold-hi)} .muster>p{text-align:center;font-size:14px;color:#d6c9a8}
+.pages .counts{margin-top:var(--s2)} .pages .counts button{background:rgba(255,248,226,.5);font-weight:900} .pages .counts [aria-pressed=true]{background:var(--navy)}
+.lake{display:block;margin:var(--s3) auto;width:168px} .lake .water{background:linear-gradient(transparent 55%,rgba(6,16,28,.55)),url(images/lady.webp) 50% 24%/150%;box-shadow:inset 0 0 18px 4px rgba(3,9,17,.7)}
+
 /* 彈出視窗 */
 dialog{width:min(100% - 16px,464px);max-height:82dvh;margin:auto auto 8px;padding:0;border:2px solid var(--gold-lo);border-radius:var(--r2);background:var(--paper);color:var(--ink);--text:var(--ink);--muted:var(--ink-2);--line:var(--ink-line);--line-strong:var(--ink-2);--good:var(--ink-good);--evil:var(--ink-evil);--surface:rgba(255,248,226,.5);--surface-2:rgba(255,248,226,.85);--edge:transparent}
 dialog[open]{animation:up var(--mid) var(--ease)} @keyframes up{from{transform:translateY(24px);opacity:0}}
@@ -338,7 +384,7 @@ dialog>div{padding:var(--s4)} dialog .btn{box-shadow:none}
 <div id="toast" role="status"></div>
 
 <!-- 動畫都在 fx.js；載入失敗時遊戲照常運作，只是沒有動畫 -->
-<script defer src="fx.js?v=1.6"></script>
+<script defer src="fx.js?v=1.7"></script>
 <script type="module">
 /* ============================================================
    ② 遊戲規則（純計算，不碰畫面和網路）
@@ -920,7 +966,7 @@ function render(){
 
   if (inRoom){
     const v = VIEWS[r.phase](r), lobby = r.phase === 'lobby', log = !['lobby','deal','night'].includes(r.phase), text = `<h1>${v.title}</h1><p>${v.sub}</p>`;
-    put('head', `${log ? btn('log', '紀錄', {cls:'mini'}) : '<span></span>'}${lobby ? plaque : `<div class="scroll"><div class="paper">${text}</div><i class="l"></i><i class="r"></i></div>`}${isHost() ? btn('menu', '選單', {cls:'mini'}) : '<span></span>'}`);
+    put('head', `${log ? btn('log', '紀錄', {cls:'mini'}) : '<span></span>'}${lobby ? plaque : `<div class="scroll"><div class="paper">${text}</div><i class="l"></i><i class="r"></i></div>`}<div class="tools">${btn('help', '玩法', {cls:'mini'})}${isHost() ? btn('menu', '選單', {cls:'mini'}) : ''}</div>`);
     put('main', (log && !v.bare && r.phase !== 'end' ? track(r) : '') + `<section class="${v.bare ? 'bare' : 'panel'}">${lobby ? `<div class="stage">${text}</div>` : ''}${v.body}</section>`);
     put('dock', v.dock); fill(v.live || ''); halos(r);
     const title = document.querySelector('.paper h1, .stage h1').textContent, fresh = title + r.step;
@@ -940,7 +986,7 @@ function render(){
   put('head', ''); put('dock', '');
   if (ui.screen === 'home') put('main', `${plaque}<form class="home panel" data-form="join"><p class="muted">面對面玩，每人一支手機。</p>
       <input class="field code" name="code" aria-label="房號" placeholder="輸入 4 位數房號" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off">
-      <p class="err" id="err" role="alert"></p><button class="btn main">加入房間</button><div class="or"></div>${btn('create', '建立房間').replace('<button', '<button type="button"')}</form>`);
+      <p class="err" id="err" role="alert"></p><button class="btn main">加入房間</button><div class="or"></div>${btn('create', '建立房間').replace('<button', '<button type="button"')}${btn('help', '玩法說明', {cls:'text'}).replace('<button', '<button type="button"')}</form>`);
   else if (ui.screen === 'name') put('main', `<form class="home panel" data-form="name"><p class="muted">${ui.creating ? '建立新房間' : '房號 ' + ui.code}</p><h1 style="font-size:26px;letter-spacing:0">你的名字</h1>
       <input class="field" name="name" aria-label="名字" placeholder="最多 8 個字" maxlength="8" autocomplete="off" value="${esc(store.get('avalon.name'))}">
       <p class="err" id="err" role="alert"></p><button class="btn main">${ui.creating ? '建立房間' : '進入房間'}</button><button type="button" class="btn text" data-act="home">返回</button></form>`);
@@ -955,7 +1001,87 @@ function logHtml(){
       <dl><dt>隊長</dt><dd>${tag(l.leader)}</dd><dt>隊伍</dt><dd>${tags(l.team)}</dd><dt>贊成</dt><dd>${tags(r.order.filter(u => l.votes[u]))}</dd><dt>反對</dt><dd>${tags(r.order.filter(u => !l.votes[u]))}</dd>${
       l.ok !== undefined ? `<dt>任務牌</dt><dd>${l.ok} 張成功，${l.bad} 張失敗</dd>` : ''}</dl></div>`).join('') || '<div class="log muted">還沒有紀錄，第一次投票後會出現在這裡。</div>');
 }
-function openDlg(kind, html){ ui.dlg = kind; put('dlgBody', html); if (!$('dlg').open) $('dlg').showModal() }
+/* ===== 玩法說明 =====
+   人數、任務人數、誰看得到誰，都直接取自上面的遊戲規則，不會寫錯。n 是目前這局的人數 */
+const HELP_ROLE = {
+  merlin:['一定在場', '知道誰是壞人，但看不到莫德雷德。要暗中帶領好人，不能太明顯，否則會被刺殺。', '看得到壞人，但看不到莫德雷德'],
+  percival:['可選', '知道誰是梅林，可以替他掩護。有莫甘娜時會看到兩個人，分不出誰是梅林。', '看得到梅林和莫甘娜，分不出誰是誰'],
+  servant:['補滿空位', '沒有額外資訊，靠討論和投票找出壞人。', '看不到任何人'],
+  assassin:['一定在場', '好人完成 3 次任務後，由他決定刺殺誰。', '看得到壞人同伴，但看不到奧伯倫'],
+  morgana:['可選', '假扮梅林，讓派西維爾分不出來。', '看得到壞人同伴，但看不到奧伯倫'],
+  mordred:['可選', '梅林不知道他是壞人。', '看得到壞人同伴，但看不到奧伯倫'],
+  oberon:['可選', '和其他壞人互不相識，但梅林看得到他。', '看不到任何人'],
+  minion:['補滿空位', '沒有特殊能力，和其他壞人合作。', '看得到壞人同伴，但看不到奧伯倫']
+};
+const HELP_FACE = k => k === 'servant' ? 'servant-1' : k;
+function sightHtml(who){                                              // 夜晚的圓桌：點一個角色，亮起他認得的人
+  const all = ['merlin','percival','servant','oberon','minion','mordred','morgana','assassin'], sees = seesOf(who, Object.fromEntries(all.map(k => [k, k])), all);
+  return all.map((k, i) => { const a = 2 * Math.PI * i / 8, lit = sees.includes(k), me = k === who;
+    return `<button class="seat ${me ? 'in' : lit ? 'lit' : 'dim'}" data-act="sight" data-arg="${k}" aria-pressed="${me}" data-halo="${who === 'percival' ? 'gold' : 'blood'}" style="--x:${Math.sin(a).toFixed(3)};--y:${(-Math.cos(a)).toFixed(3)}"><span ${pic('face-' + HELP_FACE(k))}></span><em><b>${ROLES[k].name}</b></em></button>` }).join('')
+    + `<div class="mid" aria-live="polite"><b>${ROLES[who].name}</b>${HELP_ROLE[who][2]}</div>`;
+}
+function musterHtml(n){                                               // 選人數，看好壞人數和每局要派幾人
+  const side = (ok, k) => `<div>${ok ? '好人' : '壞人'} ${k} 人<div>${wax(ok).repeat(k)}</div></div>`;
+  return `<div class="counts">${[5,6,7,8,9,10].map(k => `<button data-act="muster" data-arg="${k}" aria-pressed="${k === n}">${k}</button>`).join('')}</div>
+    <div class="muster"><div class="sides">${side(true, n - EVILS[n])}${side(false, EVILS[n])}</div><div class="track">${SIZES[n].map((x, i) => `<div><svg viewBox="0 0 48 48"><use href="#medal-now"/><text x="24" y="30">${x}</text></svg>第 ${i + 1} 局${failsNeeded(n, i + 1) === 2 ? '<em>2 張失敗</em>' : ''}</div>`).join('')}</div>
+    <p>徽章上的數字是這局要派出的人數。${n >= 7 ? '第 4 局要 2 張失敗才算任務失敗。' : ''}</p></div>`;
+}
+function helpHtml(n){
+  const img = (x, y, r, f) => `<image href="images/${f}.webp" x="${x - r}" y="${y - r}" width="${r * 2}" height="${r * 2}" preserveAspectRatio="xMidYMid slice" clip-path="url(#round)"/>`;
+  const use = (x, y, id, w, h = w, style = '') => `<use href="#${id}" transform="translate(${x - w / 2} ${y - h / 2}) scale(${w / 48})" style="${style}"/>`;
+  const coin = (x, y, art) => `<circle cx="${x}" cy="${y}" r="26" fill="url(#navy)"/>${art}<circle class="rim" cx="${x}" cy="${y}" r="26"/><circle class="rim2" cx="${x}" cy="${y}" r="28.500"/>`;
+  const node = (y, t, art, step, c = '') => `<g data-pop ${step == null ? '' : `data-act="step" data-arg="${step}" role="button" tabindex="0" aria-label="${t}，看說明"`}><path class="band ${c}" d="M84 ${y - 18}h144l-10 18 10 18H84z"/><text class="on" x="162" y="${y + 6}">${t}</text>${coin(84, y, art)}</g>`;
+  const tip = (x, y, d) => `<path class="tip" d="${{d:`M${x - 6} ${y - 9}h12l-6 9z`, r:`M${x - 9} ${y - 6}v12l9-6z`, l:`M${x + 9} ${y - 6}v12l-9-6z`}[d]}"/>`;
+  const way = (d, x, y, dir) => `<g data-way><path class="ink" pathLength="1" d="${d}"/>${tip(x, y, dir)}</g>`, down = y => way(`M84 ${y + 29}v20`, 84, y + 57, 'd');
+  const txt = (x, y, t, c = '') => `<text class="s ${c}" x="${x}" y="${y}">${t}</text>`, crown = (x, y) => use(x, y, 'crown', 34, 23);
+  const flow = `<svg class="flow" viewBox="0 0 340 690" role="group" aria-label="遊戲流程"><defs><clipPath id="round" clipPathUnits="objectBoundingBox"><circle cx=".5" cy=".5" r=".5"/></clipPath></defs>
+    <rect class="frame" x="4" y="163" width="332" height="343" rx="6"/>${txt(290, 187, '每一局')}
+    ${node(34, '查看身分', img(84, 34, 26, 'card-back'), 1)}${down(34)}
+    ${node(120, '夜晚互認', '<path d="M92 104a17 17 0 1 0 8 25 15 15 0 0 1-8-25z" fill="url(#gold)"/><path d="M97 112l1.500 4 4 1.500-4 1.500-1.500 4-1.500-4-4-1.500 4-1.500z" fill="#f4dd9c"/>', 2)}${down(120)}
+    ${node(206, '選出隊員', crown(84, 206), 3)}${down(206)}
+    ${node(292, '全員投票', use(76, 288, 'wax', 27, 27, '--wax:#2d5580;--wax-lo:#13283f') + use(92, 298, 'wax', 27, 27, '--wax:#96281f;--wax-lo:#410e0a'), 4)}${way('M228 292h20', 257, 292, 'r')}${txt(245, 280, '否決')}
+    <g data-pop>${coin(286, 292, crown(286, 292))}</g>${txt(286, 338, '換隊長')}${txt(286, 356, '連續 5 次', 'r')}${txt(286, 373, '壞人獲勝', 'r')}${way('M286 263v-57h-48', 229, 206, 'l')}
+    ${down(292)}${txt(110, 341, '通過')}${node(378, '出任務牌', img(84, 378, 26, 'quest-success'), 5)}${down(378)}
+    ${node(464, '公布結果', use(84, 464, 'medal-ok', 52), 6)}${way('M55 464H36V206h10', 55, 206, 'r')}${[...'換隊長　下一局'].map((c, i) => txt(20, 286 + i * 17, c)).join('')}
+    ${way('M84 493v32', 84, 535, 'd')}${txt(124, 524, '3 次成功')}${way('M228 464h58v60', 286, 533, 'd')}${txt(262, 454, '3 次失敗')}
+    ${node(564, '刺殺梅林', img(84, 564, 26, 'face-assassin'), 7)}${way('M228 564h20', 257, 564, 'r')}${txt(245, 552, '刺中')}<g data-pop>${coin(286, 562, img(286, 562, 26, 'win-evil'))}<text class="r" x="286" y="612">壞人獲勝</text></g>
+    ${down(564)}${txt(118, 613, '沒刺中')}${node(650, '好人獲勝', img(84, 650, 26, 'win-good'))}</svg>`;
+  const steps = [['入座', '大家照實際座位坐好，房主把手機上的座位排成一樣的順序：下一號坐在上一號的右手邊。'],
+    ['查看身分', '按住卡片翻開，放開就蓋回。別讓旁邊的人看到。'],
+    ['夜晚互認', '所有人閉上眼睛，照房主手機的語音做。壞人先互相確認，再輪到梅林和派西維爾，看誰豎起大拇指。叫到你時才睜眼，你的手機也會亮出你該看的人。天亮後，按住下方的「我的身分」可以再看一次。'],
+    ['選出隊員', '隊長選出這局要出任務的人，可以選自己。先討論，再送出。第一位隊長由系統隨機抽出。'],
+    ['全員投票', '每個人都要投，收齊後一起公開。贊成超過一半才通過，平手算否決。否決時，換右手邊的下一位當隊長，重新選隊員。', `<div class="duo"><div data-in="stamp">${wax(true)}贊成</div><div data-in="stamp">${wax(false)}反對</div></div>`],
+    ['出任務牌', '只有隊員出牌。好人只能出「成功」，壞人可以出「成功」或「失敗」。只會公布各有幾張，不會知道是誰出的。', `<div class="duo">${[['quest-success','成功'],['quest-fail','失敗']].map(([f, t]) => `<button class="card" data-act="turn" data-in="flip" aria-label="${t}牌，點一下翻面"><span class="flip"><span class="qback"></span><span class="qface" ${pic(f)}><b>${t}</b></span></span></button>`).join('')}</div>`],
+    ['公布結果', '出現 1 張失敗，任務就失敗。7 人以上的第 4 局例外，要 2 張才算失敗。之後換下一位隊長，進入下一局。'],
+    ['刺殺梅林', '好人完成 3 次任務後，壞人可以公開討論誰是梅林，由刺客決定。刺客長按頭像 1 秒後放開就會刺殺，只有一次機會。']];
+  const card = k => `<div class="tarot" data-in="flip"><div class="flip"><span class="qback"></span><div class="qface" ${pic(HELP_FACE(k))}><div class="txt"><b>${ROLES[k].name}</b><small>${HELP_ROLE[k][0]}</small><p>${HELP_ROLE[k][1]}</p></div></div></div></div>`;
+  const head = (i, t) => `<h2 data-in="ink"><small>第${'一二三四五六'[i]}章</small>${t}</h2>`, seals = l => l.map(t => `<li>${wax(false)}${t}</li>`).join('');
+  return `<div class="tome"><i class="rod a"></i><i class="rod b"></i><div class="sheet">
+  <div class="tome-head"><span></span><div class="plaque"><b>玩法說明</b></div><button class="shut" data-act="close" aria-label="關閉"><svg viewBox="0 0 48 48" class="red"><use href="#wax"/><path d="M18 18.500l12 12M30 18.500l-12 12" stroke="#f6e8c4" stroke-width="3.6"/></svg></button></div>
+  <nav class="toc" aria-label="目錄">${['勝負','流程','步驟','角色','人數','其他'].map((t, i) => `<button data-act="jump" data-arg="${i}" aria-current="${!i}"><span>${t}</span></button>`).join('')}</nav>
+  <div class="pages">
+  <section>${head(0, '怎麼獲勝')}<p class="drop" data-in="ink">每個人會拿到一個秘密身分，分成好人和壞人。好人比較多，但大多不知道誰是壞人；壞人比較少，但大多彼此認識。</p>
+    <div class="saga" data-in="saga"><div class="view" ${pic('win-good')}></div><div class="say"><b>好人獲勝</b><p>完成 3 次任務，而且最後梅林沒有被刺客找出來。</p></div></div>
+    <div class="saga e" data-in="saga"><div class="view" ${pic('win-evil')}></div><div class="say"><b>壞人獲勝</b><p>達成任何一項就獲勝：</p><ul>${seals(['3 次任務失敗', '同一局連續 5 次否決隊伍', '好人完成 3 次任務後，刺客刺中梅林'])}</ul></div></div></section>
+  <section>${head(1, '整場流程')}<div data-in="flow">${flow}</div><p class="small muted" style="text-align:center">點徽章，看那一步怎麼做。</p></section>
+  <section>${head(2, '每個步驟')}<ol class="trail">${steps.map(([t, p, more = ''], i) => `<li><svg class="no red" viewBox="0 0 48 48" data-in="stamp"><use href="#wax"/><text x="24" y="31">${i + 1}</text></svg><b>${t}</b><p>${p}</p>${more}</li>`).join('')}</ol></section>
+  <section>${head(3, '角色')}<h3 class="t-good">好人陣營</h3><div class="deck">${['merlin','percival','servant'].map(card).join('')}</div><h3 class="t-evil">壞人陣營</h3><div class="deck">${['assassin','morgana','mordred','oberon','minion'].map(card).join('')}</div>
+    <h3>夜晚誰認得誰</h3><p>點一個角色，會亮起他在夜晚看得到的人。</p><div class="sight" data-in="ink"><div class="ring" id="sight">${sightHtml('merlin')}</div></div></section>
+  <section>${head(4, '人數')}<p>點人數，看這局的配置。</p><div id="muster">${musterHtml(n)}</div><p class="small muted" style="margin-top:12px">角色由房主在等待區設定。第一次玩可以先關掉派西維爾和莫甘娜，比較好上手。</p></section>
+  <section>${head(5, '其他')}<h3>湖中女神</h3><p>7 人以上可以加入。</p><button class="mirror lake" data-act="ripple" data-in="mirror" aria-label="湖中女神"><span class="water"></span></button>
+    <ul><li>第 2、3、4 局結束後，如果還沒分出勝負，持有者可以查看一個人是好人還是壞人。</li><li>結果只有持有者看得到，要不要說、說不說實話都可以。</li><li>被查看的人成為下一位持有者。查過的人不能再查。</li><li>第一位持有者，是第一位隊長左手邊的人。</li></ul>
+    <h3>討論時可以說什麼</h3><p>可以推理、隱瞞、說謊，也可以假裝自己是別的角色。只有一件事不行：把手機上的身分卡給別人看。</p>
+    <h3>手機操作</h3><ul><li><b>忘記身分</b>：按住下方的「我的身分」。</li><li><b>查以前的隊伍和投票</b>：點左上角的「紀錄」。</li><li><b>不小心關掉網頁</b>：用同一個瀏覽器重新打開，會自動回到座位。</li><li><b>房主</b>：網頁要一直開著。開始前先試聽音量，iPhone 請關掉靜音模式。</li></ul></section>
+  </div></div></div>`;
+}
+const glide = (e, block = 'start') => e.scrollIntoView({block, behavior:matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth'});
+function openGuide(){
+  openDlg('help', helpHtml(S.room?.cfg.n || 5));
+  const box = document.querySelector('.pages'), tabs = document.querySelectorAll('.toc button'), parts = box.querySelectorAll('section'); box.scrollTop = 0;
+  box.onscroll = () => { const y = box.scrollTop + box.clientHeight * .4, end = box.scrollTop + box.clientHeight >= box.scrollHeight - 4; let k = 0; parts.forEach((e, i) => { if (e.offsetTop - box.offsetTop <= y) k = i }); if (end) k = parts.length - 1; tabs.forEach((b, i) => b.setAttribute('aria-current', i === k)) };
+  box.onscroll(); fx('guide', document.querySelector('.tome'));
+}
+function openDlg(kind, html){ ui.dlg = kind; $('dlg').classList.toggle('guide', kind === 'help'); put('dlgBody', html); if (!$('dlg').open) $('dlg').showModal() }
 
 /* 身分卡：按住翻開，放開一定蓋回 */
 function peek(what){
@@ -1092,7 +1218,13 @@ const ACT = {
   quest(){ if (ui.pick === 'bad' && S.priv?.side !== 'evil') return; return send(ui.pick !== 'bad') },
   again:() => hostTx(r => ({room:go(r, 'lobby')})),
   log(){ openDlg('log', logHtml()) },
-  close(){ $('dlg').close() },
+  help:openGuide,
+  jump(i){ glide(document.querySelectorAll('.pages section')[i]) },
+  step(i){ const e = document.querySelectorAll('.trail>li')[i]; glide(e, 'center'); e.classList.remove('hit'); void e.offsetWidth; e.classList.add('hit') },
+  sight(k){ put('sight', sightHtml(k)); fx('halo', document.querySelectorAll('#sight .lit')) },
+  muster(n){ put('muster', musterHtml(+n)); fx('muster', $('muster')) },
+  turn(_, b){ b.classList.toggle('back') }, ripple(_, b){ fx('ripple', b) },
+  async close(){ if (ui.dlg === 'help') await fx('furl', document.querySelector('.tome')); $('dlg').close() },
   menu(){
     const lobby = S.room.phase === 'lobby';
     openDlg('menu', `<div class="dlg-head"><b>房主選單</b>${btn('close', '取消', {cls:'mini'})}</div><div style="padding:0;display:grid;gap:12px">${
@@ -1108,7 +1240,7 @@ async function run(key, fn){
   busy.add(key); document.body.classList.add('busy');
   try { await fn() } catch (e){ toast(friendly(e)) } finally { busy.delete(key); document.body.classList.toggle('busy', busy.size > 0) }
 }
-const INSTANT = ['count','opt','seat','pick','card','pause','resume','replay','skip','log','close','menu','voice'];   // 不需等網路的動作
+const INSTANT = ['count','opt','seat','pick','card','pause','resume','replay','skip','log','help','jump','step','sight','muster','turn','ripple','close','menu','voice'];   // 不需等網路的動作
 document.addEventListener('click', e => {
   if (ui.reveal && !e.target.closest('[data-peek]')) return fx('skip');   // 翻牌中點一下＝跳過
   if (e.target === $('dlg')) return $('dlg').close();
@@ -1116,6 +1248,7 @@ document.addEventListener('click', e => {
   const f = () => ACT[b.dataset.act](b.dataset.arg, b);
   INSTANT.includes(b.dataset.act) ? Promise.resolve(f()).catch(e => toast(friendly(e))) : run(b.dataset.act, f);
 });
+document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('g[data-act]')){ e.preventDefault(); ACT.step(e.target.dataset.arg) } });
 document.addEventListener('submit', e => {
   e.preventDefault();
   const f = e.target, bad = m => { const x = $('err'); if (x) x.textContent = m };
